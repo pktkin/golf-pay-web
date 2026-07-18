@@ -174,7 +174,7 @@ async function handleSave() {
           >
             <span class="text-muted-foreground text-xs leading-relaxed">
               기본코인 {{ newGameStore.baseCoinPerGame }} · 버디더블
-              {{ newGameStore.birdieDouble ? 'ON' : 'OFF' }} · 더블파 페널티
+              {{ newGameStore.birdieDouble ? 'ON' : 'OFF' }} · 더블파페널티
               {{ newGameStore.doubleParPenalty ? 'ON' : 'OFF' }}
             </span>
             <span class="flex shrink-0 items-center gap-1 text-sm font-semibold text-emerald-600">
@@ -213,19 +213,19 @@ async function handleSave() {
           </div>
 
           <div v-else class="space-y-3">
-            <div class="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <div
-                v-for="round in newGameStore.selectedRounds"
-                :key="round.roundId"
-                class="rounded-lg bg-slate-50 px-3 py-2 text-sm"
-              >
-                <p class="font-medium text-slate-900">{{ round.courseName }}</p>
-                <p class="text-muted-foreground text-xs">
-                  {{ formatPlayedDate(round.playedAt) }} ·
-                  {{ round.players.map((p) => p.userName).join(', ') }}
-                </p>
-              </div>
-            </div>
+<!--            <div class="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">-->
+<!--              <div-->
+<!--                v-for="round in newGameStore.selectedRounds"-->
+<!--                :key="round.roundId"-->
+<!--                class="rounded-lg bg-slate-50 px-3 py-2 text-sm"-->
+<!--              >-->
+<!--                <p class="font-medium text-slate-900">{{ round.courseName }}</p>-->
+<!--                <p class="text-muted-foreground text-xs">-->
+<!--                  {{ formatPlayedDate(round.playedAt) }} ·-->
+<!--                  {{ round.players.map((p) => p.userName).join(', ') }}-->
+<!--                </p>-->
+<!--              </div>-->
+<!--            </div>-->
             <button
               type="button"
               class="w-full rounded-full border border-emerald-300 bg-emerald-50 py-2.5 text-sm font-semibold text-emerald-700"
@@ -238,7 +238,6 @@ async function handleSave() {
 
         <!-- 정산 미리보기 -->
         <div v-if="newGameStore.selectedRounds.length > 0" class="space-y-3">
-          <h2 class="text-sm font-semibold text-slate-900">정산 미리보기</h2>
 
           <div
             v-if="newGameStore.isCalculating && newGameStore.previewWithAdjustments.length === 0"
@@ -302,25 +301,47 @@ async function handleSave() {
                   class="flex items-center justify-between gap-1"
                 >
                   <span class="text-muted-foreground shrink-0 text-[0.65rem]">{{ field.label }}</span>
-                  <div class="flex shrink-0 items-center gap-0.5">
+                  <div class="flex shrink-0 items-center">
                     <button
                       type="button"
                       :aria-label="`${field.label} 감소`"
-                      class="flex size-5 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                      class="flex size-6 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 transition-colors hover:bg-emerald-100 active:bg-emerald-200"
                       @click="newGameStore.adjustCoin(player.userId, field.key, -1)"
                     >
-                      −
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        class="h-3.5 w-3.5"
+                      >
+                        <path d="M5 12h14" />
+                      </svg>
                     </button>
-                    <span class="w-5 text-center text-xs font-semibold tabular-nums text-slate-900">{{
+                    <span class="w-4 text-center text-xs font-semibold tabular-nums text-slate-900">{{
                       newGameStore.adjustments[player.userId]?.[field.key] ?? 0
                     }}</span>
                     <button
                       type="button"
                       :aria-label="`${field.label} 증가`"
-                      class="flex size-5 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                      class="flex size-6 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 transition-colors hover:bg-emerald-100 active:bg-emerald-200"
                       @click="newGameStore.adjustCoin(player.userId, field.key, 1)"
                     >
-                      +
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        class="h-3.5 w-3.5"
+                      >
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
                     </button>
                   </div>
                 </div>
@@ -614,7 +635,7 @@ async function handleSave() {
         <div class="space-y-4 px-6 py-6">
           <div class="space-y-2">
             <label for="base-coin" class="text-muted-foreground text-xs"
-              >기본코인 (라운드 참가만 해도 받는 코인)</label
+              >기본코인 (라운드 참가 코인)</label
             >
             <input
               id="base-coin"
@@ -628,7 +649,7 @@ async function handleSave() {
           <div class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
             <div>
               <p class="text-sm font-medium text-slate-900">버디더블</p>
-              <p class="text-muted-foreground text-xs">누구든 버디 이하가 나온 홀은 전원 스코어 x2</p>
+              <p class="text-muted-foreground text-xs">버디 이상 전원 스코어 x2</p>
             </div>
             <button
               type="button"
@@ -647,8 +668,8 @@ async function handleSave() {
 
           <div class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
             <div>
-              <p class="text-sm font-medium text-slate-900">더블파 페널티</p>
-              <p class="text-muted-foreground text-xs">더블파 나온 홀은 본인 스코어 x2</p>
+              <p class="text-sm font-medium text-slate-900">더블파페널티</p>
+              <p class="text-muted-foreground text-xs">더블파 본인 스코어 x2</p>
             </div>
             <button
               type="button"

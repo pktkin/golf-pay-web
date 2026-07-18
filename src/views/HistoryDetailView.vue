@@ -85,7 +85,7 @@ async function handleDelete() {
             <span
               v-if="historyStore.currentDetail.doubleParPenalty"
               class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700"
-              >더블파 페널티</span
+              >더블파페널티</span
             >
           </div>
         </div>

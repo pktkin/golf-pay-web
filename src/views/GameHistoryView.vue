@@ -26,11 +26,11 @@ async function handleDelete(id: string) {
         Golf Pay
       </p>
       <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">
-        <span class="gradient-text">정산 내역</span>
+        <span class="gradient-text">골프 정산</span>
       </h1>
-      <p class="max-w-md text-sm leading-relaxed text-muted-foreground">
-        골프존 라운드 기록으로 계산한 코인·판돈 정산을 카드로 확인하세요.
-      </p>
+<!--      <p class="max-w-md text-sm leading-relaxed text-muted-foreground">-->
+<!--        골프존 라운드 기록으로 계산한 코인·판돈 정산을 카드로 확인하세요.-->
+<!--      </p>-->
       <RouterLink
         to="/new"
         class="btn-gradient inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors"
@@ -161,7 +161,7 @@ async function handleDelete(id: string) {
             <span
               v-if="record.doubleParPenalty"
               class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700"
-              >더블파 페널티</span
+              >더블파페널티</span
             >
             <span
               class="text-muted-foreground rounded-full border border-slate-200 px-2 py-1 text-xs font-medium"
