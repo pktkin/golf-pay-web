@@ -2,6 +2,7 @@
 import { onMounted } from 'vue'
 import { useHistoryStore } from '@/stores/history'
 import { formatDateTime, formatKRW } from '@/utils/format'
+import type { SettlementResult } from '@/types/domain'
 
 const historyStore = useHistoryStore()
 
@@ -17,6 +18,15 @@ async function handleDelete(id: string) {
     window.alert('삭제에 실패했습니다.')
   }
 }
+
+const MEDALS = ['🥇', '🥈', '🥉']
+
+// 금액(코인)이 적은 사람 순으로 정렬하고, 그 순서 그대로 상위 3명에게 메달을 매긴다.
+function rankedResults(results: SettlementResult[]) {
+  return [...results]
+    .sort((a, b) => a.amount - b.amount)
+    .map((result, i) => ({ result, medal: MEDALS[i] }))
+}
 </script>
 
 <template>
@@ -26,7 +36,7 @@ async function handleDelete(id: string) {
         Golf Pay
       </p>
       <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">
-        <span class="gradient-text">골프 정산</span>
+        <span class="gradient-text">스크린 정산</span>
       </h1>
 <!--      <p class="max-w-md text-sm leading-relaxed text-muted-foreground">-->
 <!--        골프존 라운드 기록으로 계산한 코인·판돈 정산을 카드로 확인하세요.-->
@@ -137,48 +147,52 @@ async function handleDelete(id: string) {
               </svg>
             </span>
             <span class="flex flex-col">
+              <span class="text-[0.65rem] font-semibold tracking-wide text-muted-foreground uppercase"
+                >Played</span
+              >
               <span class="text-sm font-semibold text-slate-800">{{
                 formatDateTime(record.createdAt)
               }}</span>
             </span>
           </span>
 
-          <span class="mb-1 block text-lg font-bold tracking-tight text-slate-900">{{
-            record.courseNames.join(', ')
-          }}</span>
-          <span class="text-muted-foreground mb-4 block text-sm">
-            판돈 <span class="whitespace-nowrap">{{ formatKRW(record.finalAmount) }}</span>
+          <span class="mb-4 block text-3xl font-extrabold tracking-tight text-emerald-600 tabular-nums">
+            {{ formatKRW(record.finalAmount) }}
           </span>
 
           <span class="mb-4 block border-t border-slate-200" />
 
           <span class="flex flex-wrap items-center gap-2">
             <span
-              v-if="record.birdieDouble"
-              class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700"
-              >버디더블</span
-            >
-            <span
-              v-if="record.doubleParPenalty"
-              class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700"
-              >더블파페널티</span
-            >
-            <span
+              v-for="courseName in record.courseNames"
+              :key="courseName"
               class="text-muted-foreground rounded-full border border-slate-200 px-2 py-1 text-xs font-medium"
+              >{{ courseName }}</span
             >
-              참가자 {{ record.results.length }}명
-            </span>
+<!--            <span-->
+<!--              v-if="record.birdieDouble"-->
+<!--              class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700"-->
+<!--              >버디더블</span-->
+<!--            >-->
+<!--            <span-->
+<!--              v-if="record.doubleParPenalty"-->
+<!--              class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700"-->
+<!--              >더블파페널티</span-->
+<!--            >-->
+<!--            <span-->
+<!--              class="text-muted-foreground rounded-full border border-slate-200 px-2 py-1 text-xs font-medium"-->
+<!--            >-->
+<!--              참가자 {{ record.results.length }}명-->
+<!--            </span>-->
           </span>
 
-          <span
-            class="mt-4 flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
-          >
+          <span class="mt-4 flex flex-col gap-2">
             <span
-              v-for="result in record.results"
+              v-for="{ result, medal } in rankedResults(record.results)"
               :key="result.userId"
-              class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-slate-50 px-1.5 py-1.5 text-sm"
+              class="flex flex-col gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"
             >
-              <span class="flex min-w-0 items-center gap-1.5 text-slate-700">
+              <span class="flex min-w-0 items-center gap-1.5 text-xs text-slate-600">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
@@ -192,17 +206,18 @@ async function handleDelete(id: string) {
                   <circle cx="12" cy="8" r="4" />
                   <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
                 </svg>
+                <span v-if="medal" class="shrink-0">{{ medal }}</span>
                 <span class="truncate">{{ result.userName }}</span>
               </span>
-              <span class="flex items-center gap-2 whitespace-nowrap">
+              <span class="flex items-center justify-between gap-2">
                 <span
-                  class="font-semibold tabular-nums whitespace-nowrap"
+                  class="text-xl font-extrabold tabular-nums whitespace-nowrap"
                   :class="result.amount >= 0 ? 'text-emerald-600' : 'text-red-600'"
                 >
                   {{ formatKRW(result.amount) }}
                 </span>
                 <span
-                  class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"
+                  class="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700"
                 >
                   {{ result.coins }} coins
                 </span>

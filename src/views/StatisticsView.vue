@@ -2,12 +2,22 @@
 import { onMounted } from 'vue'
 import { useStatisticsStore } from '@/stores/statistics'
 import { formatKRW } from '@/utils/format'
+import type { StatisticsSummary } from '@/types/domain'
 
 const statisticsStore = useStatisticsStore()
 
 onMounted(() => {
   statisticsStore.loadStatistics()
 })
+
+const MEDALS = ['🥇', '🥈', '🥉']
+
+// 정산 금액이 적은 사람 순으로 정렬하고, 그 순서 그대로 상위 3명에게 메달을 매긴다.
+function rankedByPlayer(byPlayer: StatisticsSummary['byPlayer']) {
+  return [...byPlayer]
+    .sort((a, b) => a.netAmount - b.netAmount)
+    .map((player, i) => ({ player, medal: MEDALS[i] }))
+}
 </script>
 
 <template>
@@ -56,16 +66,17 @@ onMounted(() => {
           class="flex flex-col gap-2"
         >
           <li
-            v-for="player in statisticsStore.summary.byPlayer"
+            v-for="{ player, medal } in rankedByPlayer(statisticsStore.summary.byPlayer)"
             :key="player.userId"
-            class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
           >
             <span class="min-w-0 truncate">
+              <span v-if="medal" class="mr-1">{{ medal }}</span>
               <span class="font-medium">{{ player.userName }}</span>
               <span class="text-muted-foreground ml-2 text-xs">{{ player.roundCount }}회</span>
             </span>
             <span
-              class="font-semibold tabular-nums whitespace-nowrap"
+              class="text-lg font-extrabold tabular-nums whitespace-nowrap"
               :class="player.netAmount >= 0 ? 'text-emerald-600' : 'text-red-600'"
             >
               {{ formatKRW(player.netAmount) }}

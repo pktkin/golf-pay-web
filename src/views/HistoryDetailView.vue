@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { useHistoryStore } from '@/stores/history'
 import { formatDateTime, formatKRW, formatPlayedDate } from '@/utils/format'
 import { calculateRoundHoleCoins } from '@/utils/holeCoins'
-import type { GolfzoneRound } from '@/types/domain'
+import type { GolfzoneRound, SettlementResult } from '@/types/domain'
 
 const props = defineProps<{ id: string }>()
 
@@ -44,6 +44,15 @@ function roundHoleCoins(round: GolfzoneRound) {
   })
 }
 
+const MEDALS = ['🥇', '🥈', '🥉']
+
+// 금액(코인)이 적은 사람 순으로 정렬하고, 그 순서 그대로 상위 3명에게 메달을 매긴다.
+function rankedResults(results: SettlementResult[]) {
+  return [...results]
+    .sort((a, b) => a.amount - b.amount)
+    .map((result, i) => ({ result, medal: MEDALS[i] }))
+}
+
 async function handleDelete() {
   if (!window.confirm('이 정산내역을 삭제할까요?')) return
   try {
@@ -70,11 +79,11 @@ async function handleDelete() {
           <h1 class="gradient-text text-lg font-bold">
             {{ historyStore.currentDetail.courseNames.join(', ') }}
           </h1>
-          <p class="text-muted-foreground text-sm">
-            {{ formatDateTime(historyStore.currentDetail.createdAt) }} · 판돈
-            <span class="whitespace-nowrap">{{
-              formatKRW(historyStore.currentDetail.finalAmount)
-            }}</span>
+          <p class="text-muted-foreground text-xs">
+            {{ formatDateTime(historyStore.currentDetail.createdAt) }}
+          </p>
+          <p class="text-3xl font-extrabold tracking-tight text-emerald-600 tabular-nums">
+            {{ formatKRW(historyStore.currentDetail.finalAmount) }}
           </p>
           <div class="flex flex-wrap gap-2 pt-1">
             <span
@@ -117,12 +126,15 @@ async function handleDelete() {
         <h2 class="mb-4 text-sm font-medium text-slate-700">정산 결과</h2>
         <ul class="flex flex-col gap-2">
           <li
-            v-for="result in historyStore.currentDetail.results"
+            v-for="{ result, medal } in rankedResults(historyStore.currentDetail.results)"
             :key="result.userId"
             class="rounded-lg border border-slate-200 px-3 py-3 text-sm"
           >
             <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <span class="min-w-0 truncate font-medium">{{ result.userName }}</span>
+              <span class="flex min-w-0 items-center gap-1 font-medium">
+                <span v-if="medal" class="shrink-0">{{ medal }}</span>
+                <span class="truncate">{{ result.userName }}</span>
+              </span>
               <span class="flex items-center gap-2 whitespace-nowrap">
                 <span
                   class="font-semibold tabular-nums whitespace-nowrap"
