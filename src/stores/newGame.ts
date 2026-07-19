@@ -54,17 +54,15 @@ export const useNewGameStore = defineStore('newGame', () => {
   const saveError = ref<ApiError | null>(null)
 
   // 새 정산 화면에 진입할 때마다 호출해서 지난번에 입력했던 값이 남아있지 않게 한다.
+  // 골프존에서 가져온 라운드 목록(fetchedRounds)은 여기서 비우지 않는다 - 앱 진입 시
+  // 미리 불러와둔(prewarm) 캐시를 새 정산 화면에서도 그대로 재사용하기 위함.
   function resetState() {
     finalAmount.value = DEFAULT_FINAL_AMOUNT
     baseCoinPerGame.value = DEFAULT_BASE_COIN_PER_GAME
     birdieDouble.value = DEFAULT_BIRDIE_DOUBLE
     doubleParPenalty.value = DEFAULT_DOUBLE_PAR_PENALTY
 
-    page.value = 1
-    fetchedRounds.value = []
     selectedRoundIds.value = []
-    isFetchingRounds.value = false
-    fetchError.value = null
 
     previewResults.value = []
     adjustments.value = {}

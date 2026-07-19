@@ -1,3 +1,16 @@
+<script setup lang="ts">
+import { onMounted } from 'vue'
+import { useNewGameStore } from '@/stores/newGame'
+
+const newGameStore = useNewGameStore()
+
+onMounted(() => {
+  // 앱이 열리자마자 골프존 라운드 목록을 미리 불러와 서버(콜드스타트 + 골프존 로그인)를
+  // 미리 깨워둔다. "새 정산 만들기"에서 실제로 필요해질 때는 이미 캐시된 결과를 쓰게 된다.
+  newGameStore.fetchRounds().catch(() => {})
+})
+</script>
+
 <template>
   <div class="relative isolate min-h-dvh">
     <div

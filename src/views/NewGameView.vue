@@ -78,10 +78,11 @@ function handleKeydown(event: KeyboardEvent) {
 onMounted(() => {
   newGameStore.resetState()
   window.addEventListener('keydown', handleKeydown)
-  // 화면 진입 시점에 미리 라운드 목록을 불러와 API 서버(콜드스타트 + 골프존 로그인)를
-  // 미리 깨워둔다. "라운드 가져오기" 모달을 실제로 열 때는 이미 캐시된 결과를 쓰게 되어
-  // 체감 대기시간이 사라진다.
-  handleFetchRounds()
+  // 앱 진입 시점(App.vue)에 이미 프리워밍을 걸어뒀으므로, 아직 못 받아온 경우에만
+  // 여기서 다시 불러온다 (프리워밍 실패/진행 중이었을 때의 재시도 겸 안전장치).
+  if (newGameStore.fetchedRounds.length === 0 && !newGameStore.isFetchingRounds) {
+    handleFetchRounds()
+  }
 })
 onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 
