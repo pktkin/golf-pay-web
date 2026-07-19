@@ -78,6 +78,10 @@ function handleKeydown(event: KeyboardEvent) {
 onMounted(() => {
   newGameStore.resetState()
   window.addEventListener('keydown', handleKeydown)
+  // 화면 진입 시점에 미리 라운드 목록을 불러와 API 서버(콜드스타트 + 골프존 로그인)를
+  // 미리 깨워둔다. "라운드 가져오기" 모달을 실제로 열 때는 이미 캐시된 결과를 쓰게 되어
+  // 체감 대기시간이 사라진다.
+  handleFetchRounds()
 })
 onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 
