@@ -47,15 +47,11 @@ export function calculateRoundHoleCoins(
     const holeDoubled: boolean[] = []
     round.baseScores.forEach((par, hole) => {
       let value = player.playScores[hole]
-      let doubled = false
-      if (options.doubleParPenalty && value >= par) {
-        value *= 2
-        doubled = true
-      }
-      if (options.birdieDouble && birdieHoles[hole]) {
-        value *= 2
-        doubled = true
-      }
+      // 더블파 페널티와 버디더블이 같은 홀에 동시에 해당해도 중복 적용하지 않고 한 번만 *2.
+      const isDoubleParForPlayer = options.doubleParPenalty && value >= par
+      const isBirdieHole = options.birdieDouble && birdieHoles[hole]
+      const doubled = isDoubleParForPlayer || isBirdieHole
+      if (doubled) value *= 2
       holeCoins.push(value)
       holeDoubled.push(doubled)
     })
