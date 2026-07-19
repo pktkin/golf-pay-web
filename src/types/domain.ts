@@ -80,5 +80,19 @@ export interface StatisticsSummary {
     userName: string
     netAmount: number
     roundCount: number
+    holdemTotal: number
+    karaokeTotal: number
+    billiardsTotal: number
+    etcTotal: number
+    birdieOrBetterCount: number
+    doubleParCount: number
+  }[]
+  topWinner: { userId: string; userName: string; netAmount: number }
+  topLoser: { userId: string; userName: string; netAmount: number }
+  topCourses: { courseName: string; count: number }[]
+  timeline: {
+    id: string
+    createdAt: string
+    results: { userId: string; userName: string; amount: number }[]
   }[]
 }
