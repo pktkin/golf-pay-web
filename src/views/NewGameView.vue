@@ -61,6 +61,58 @@ function openSettings() {
   isSettingsOpen.value = true
 }
 
+// 입력창을 비우거나 "-"만 남기고 포커스를 잃으면 숫자가 아닌 값이 그대로 남아
+// 이후 +/- 버튼의 덧셈이 문자열 이어붙이기로 깨지므로, 블러 시 0으로 되돌린다.
+function normalizeAdjustmentInput(userId: string, key: AdjustmentCoinKey) {
+  const current = newGameStore.adjustments[userId]?.[key]
+  if (!Number.isFinite(current)) newGameStore.adjustments[userId][key] = 0
+}
+
+function selectInputText(event: FocusEvent) {
+  ;(event.target as HTMLInputElement).select()
+}
+
+// 꾹 누르고 있으면 10씩 증가/감소. LONG_PRESS_DELAY 동안 누르고 있으면 REPEAT_INTERVAL마다
+// 10씩 반복 적용되고, 뗄 때 발생하는 click은 longPressFired로 걸러서 중복 적용을 막는다.
+const LONG_PRESS_DELAY = 500
+const LONG_PRESS_STEP = 10
+const REPEAT_INTERVAL = 250
+
+let pressTimer: ReturnType<typeof setTimeout> | null = null
+let pressInterval: ReturnType<typeof setInterval> | null = null
+let longPressFired = false
+
+function startPress(userId: string, key: AdjustmentCoinKey, direction: 1 | -1) {
+  longPressFired = false
+  pressTimer = setTimeout(() => {
+    longPressFired = true
+    newGameStore.adjustCoin(userId, key, direction * LONG_PRESS_STEP)
+    pressInterval = setInterval(() => {
+      newGameStore.adjustCoin(userId, key, direction * LONG_PRESS_STEP)
+    }, REPEAT_INTERVAL)
+  }, LONG_PRESS_DELAY)
+}
+
+function endPress() {
+  if (pressTimer) {
+    clearTimeout(pressTimer)
+    pressTimer = null
+  }
+  if (pressInterval) {
+    clearInterval(pressInterval)
+    pressInterval = null
+  }
+}
+
+function handleStepClick(userId: string, key: AdjustmentCoinKey, direction: 1 | -1) {
+  // 롱프레스가 이미 실행됐다면 뗄 때 따라오는 click 이벤트는 무시한다.
+  if (longPressFired) {
+    longPressFired = false
+    return
+  }
+  newGameStore.adjustCoin(userId, key, direction)
+}
+
 function closeSettings() {
   isSettingsOpen.value = false
   // 게임 옵션이 골프 코인 계산에 영향을 주므로, 이미 선택된 라운드가 있으면 다시 계산한다.
@@ -84,7 +136,10 @@ onMounted(() => {
     handleFetchRounds()
   }
 })
-onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+  endPress()
+})
 
 function handleFetchRounds() {
   newGameStore.fetchRounds().catch(() => {})
@@ -303,15 +358,19 @@ async function handleSave() {
                 <div
                   v-for="field in ADJUSTMENT_FIELDS"
                   :key="field.key"
-                  class="flex items-center justify-between gap-1"
+                  class="flex items-center justify-between gap-1 py-1"
                 >
                   <span class="text-muted-foreground shrink-0 text-[0.65rem]">{{ field.label }}</span>
                   <div class="flex shrink-0 items-center">
                     <button
                       type="button"
                       :aria-label="`${field.label} 감소`"
-                      class="flex size-6 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 transition-colors hover:bg-emerald-100 active:bg-emerald-200"
-                      @click="newGameStore.adjustCoin(player.userId, field.key, -1)"
+                      class="flex size-5 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 transition-colors hover:bg-emerald-100 active:bg-emerald-200"
+                      @pointerdown="startPress(player.userId, field.key, -1)"
+                      @pointerup="endPress"
+                      @pointerleave="endPress"
+                      @pointercancel="endPress"
+                      @click="handleStepClick(player.userId, field.key, -1)"
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -326,14 +385,23 @@ async function handleSave() {
                         <path d="M5 12h14" />
                       </svg>
                     </button>
-                    <span class="w-4 text-center text-xs font-semibold tabular-nums text-slate-900">{{
-                      newGameStore.adjustments[player.userId]?.[field.key] ?? 0
-                    }}</span>
+                    <input
+                      v-model.number="newGameStore.adjustments[player.userId][field.key]"
+                      type="number"
+                      inputmode="numeric"
+                      class="w-8.5 shrink-0 rounded border-none bg-transparent text-center text-xs font-semibold tabular-nums text-slate-900 outline-none [appearance:textfield] focus:ring-1 focus:ring-emerald-300 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      @focus="selectInputText"
+                      @blur="normalizeAdjustmentInput(player.userId, field.key)"
+                    />
                     <button
                       type="button"
                       :aria-label="`${field.label} 증가`"
-                      class="flex size-6 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 transition-colors hover:bg-emerald-100 active:bg-emerald-200"
-                      @click="newGameStore.adjustCoin(player.userId, field.key, 1)"
+                      class="flex size-5 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 transition-colors hover:bg-emerald-100 active:bg-emerald-200"
+                      @pointerdown="startPress(player.userId, field.key, 1)"
+                      @pointerup="endPress"
+                      @pointerleave="endPress"
+                      @pointercancel="endPress"
+                      @click="handleStepClick(player.userId, field.key, 1)"
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
