@@ -3,8 +3,9 @@ import { computed, ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { Chart } from 'chart.js/auto'
 import { useStatisticsStore } from '@/stores/statistics'
 import { useHistoryStore } from '@/stores/history'
+import { fetchHistoryDetail } from '@/api/history'
 import { formatKRW } from '@/utils/format'
-import type { StatisticsSummary } from '@/types/domain'
+import type { StatisticsSummary, HistoryRecordDetail, GolfzoneRound } from '@/types/domain'
 
 const statisticsStore = useStatisticsStore()
 const historyStore = useHistoryStore()
@@ -15,7 +16,7 @@ onMounted(() => {
   if (historyStore.list.length === 0) historyStore.loadHistoryList()
 })
 
-type StatKey = 'overview' | 'coinTypes' | 'buddyDoublePar' | 'courses' | 'trend'
+type StatKey = 'overview' | 'coinTypes' | 'buddyDoublePar' | 'courses' | 'trend' | 'warehouse2026'
 
 const STAT_OPTIONS: { value: StatKey; label: string }[] = [
   { value: 'overview', label: '종합' },
@@ -23,6 +24,7 @@ const STAT_OPTIONS: { value: StatKey; label: string }[] = [
   { value: 'buddyDoublePar', label: '버디/더블파' },
   { value: 'courses', label: '코스별 통계' },
   { value: 'trend', label: '정산 추이' },
+  { value: 'warehouse2026', label: '2026창고통계' },
 ]
 
 const selectedStat = ref<StatKey>('overview')
@@ -105,6 +107,102 @@ const coinTypeTotals = computed(() => {
 const buddyDoubleParStats = computed(() => {
   const byPlayer = statisticsStore.summary?.byPlayer ?? []
   return [...byPlayer].sort((a, b) => b.birdieOrBetterCount - a.birdieOrBetterCount)
+})
+
+// 2026창고통계: 동훈힐마루CC 라운드부터 "개별 코스" 기준 10라운드 동안 더블파가 많은 순 랭킹.
+// 동훈힐마루CC가 포함된 정산일엔 보통 그날 2개 코스를 묶어 치는데, 같이 친 다른 코스는 세지 않고
+// 동훈힐마루CC 라운드 자체만 1라운드로 센 뒤, 그다음 정산부터는 정산에 묶인 코스 전부를 그대로 센다.
+const WAREHOUSE_2026_START_COURSE = '동훈힐마루 CC'
+const WAREHOUSE_2026_ROUND_TARGET = 10
+
+interface WarehousePlayerStat {
+  userId: string
+  userName: string
+  doubleParCount: number
+}
+
+interface WarehouseRoundEntry {
+  recordId: string
+  round: GolfzoneRound
+}
+
+// 정산내역 목록(historyStore.list)은 최신순이라 시작 라운드를 찾으려면 오래된 순으로 뒤집는다.
+// 동훈힐마루CC가 포함된 정산부터 끝까지가 후보 - 여기서 실제로 쓸 라운드 10개를 상세 데이터로 추려낸다.
+const warehouseCandidateRecords = computed(() => {
+  const chronological = [...historyStore.list].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const startIndex = chronological.findIndex((record) =>
+    record.courseNames.includes(WAREHOUSE_2026_START_COURSE),
+  )
+  if (startIndex === -1) return []
+  return chronological.slice(startIndex)
+})
+
+const warehouseDetailCache = new Map<string, HistoryRecordDetail>()
+const warehouseRounds = ref<WarehouseRoundEntry[]>([])
+const warehouseStats = ref<WarehousePlayerStat[]>([])
+const isLoadingWarehouse = ref(false)
+const warehouseError = ref(false)
+
+// 더블파 판정은 통계 API(statistics.controller.ts)의 기준과 동일하게 playScore >= 그 홀의 par로 센다.
+// 목록 응답엔 홀별 스코어(rounds)가 없어서, 후보 정산만 상세로 따로 가져온다.
+async function loadWarehouseStats() {
+  const candidates = warehouseCandidateRecords.value
+  if (candidates.length === 0) {
+    warehouseRounds.value = []
+    warehouseStats.value = []
+    return
+  }
+  isLoadingWarehouse.value = true
+  warehouseError.value = false
+  try {
+    const details = await Promise.all(
+      candidates.map(async (record) => {
+        const cached = warehouseDetailCache.get(record.id)
+        if (cached) return cached
+        const detail = await fetchHistoryDetail(record.id)
+        warehouseDetailCache.set(record.id, detail)
+        return detail
+      }),
+    )
+
+    const entries: WarehouseRoundEntry[] = []
+    details.forEach((detail, i) => {
+      if (i === 0) {
+        const startRound = detail.rounds.find((round) => round.courseName === WAREHOUSE_2026_START_COURSE)
+        if (startRound) entries.push({ recordId: detail.id, round: startRound })
+      } else {
+        for (const round of detail.rounds) entries.push({ recordId: detail.id, round })
+      }
+    })
+
+    warehouseRounds.value = entries.slice(0, WAREHOUSE_2026_ROUND_TARGET)
+
+    const totals = new Map<string, WarehousePlayerStat>()
+    for (const { round } of warehouseRounds.value) {
+      for (const player of round.players) {
+        const doubleParHoles = player.playScores.filter(
+          (score, hole) => score >= round.baseScores[hole],
+        ).length
+        const existing = totals.get(player.userId)
+        if (existing) existing.doubleParCount += doubleParHoles
+        else
+          totals.set(player.userId, {
+            userId: player.userId,
+            userName: player.userName,
+            doubleParCount: doubleParHoles,
+          })
+      }
+    }
+    warehouseStats.value = [...totals.values()].sort((a, b) => b.doubleParCount - a.doubleParCount)
+  } catch {
+    warehouseError.value = true
+  } finally {
+    isLoadingWarehouse.value = false
+  }
+}
+
+watch([selectedStat, () => historyStore.list.length], ([stat]) => {
+  if (stat === 'warehouse2026') loadWarehouseStats()
 })
 
 function shortDate(iso: string) {
@@ -403,6 +501,52 @@ onUnmounted(() => trendChart?.destroy())
           </li>
         </ul>
         <p v-else class="text-muted-foreground text-sm">아직 통계 데이터가 없습니다.</p>
+      </div>
+
+      <!-- 2026창고통계 -->
+      <div v-else-if="selectedStat === 'warehouse2026'" class="glass-card px-6 py-6">
+        <span class="card-accent" />
+        <h2 class="mb-1 text-sm font-medium text-slate-700">2026창고통계</h2>
+        <p class="text-muted-foreground mb-4 text-xs">
+          {{ WAREHOUSE_2026_START_COURSE }}부터 {{ WAREHOUSE_2026_ROUND_TARGET }}라운드 동안 더블파가
+          많은 순 랭킹
+        </p>
+
+        <div v-if="isLoadingWarehouse" class="text-muted-foreground py-8 text-center text-sm">
+          불러오는 중...
+        </div>
+        <div v-else-if="warehouseError" class="py-8 text-center text-sm text-red-600">
+          통계를 불러오지 못했습니다.
+        </div>
+        <div
+          v-else-if="warehouseCandidateRecords.length === 0"
+          class="text-muted-foreground py-8 text-center text-sm"
+        >
+          아직 {{ WAREHOUSE_2026_START_COURSE }} 라운드가 없습니다.
+        </div>
+        <template v-else>
+          <p class="mb-4 text-xs font-semibold text-emerald-700">
+            진행 {{ warehouseRounds.length }} / {{ WAREHOUSE_2026_ROUND_TARGET }}라운드
+          </p>
+          <ul v-if="warehouseStats.length" class="flex flex-col gap-2">
+            <li
+              v-for="(player, i) in warehouseStats"
+              :key="player.userId"
+              class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+            >
+              <span class="min-w-0 truncate font-medium">
+                <span v-if="MEDALS[i]" class="mr-1">{{ MEDALS[i] }}</span>
+                {{ player.userName }}
+              </span>
+              <span
+                class="shrink-0 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700"
+              >
+                더블파 {{ player.doubleParCount }}
+              </span>
+            </li>
+          </ul>
+          <p v-else class="text-muted-foreground text-sm">참가자 데이터가 없습니다.</p>
+        </template>
       </div>
 
       <!-- 코스별 통계 -->
