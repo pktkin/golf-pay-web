@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useHistoryStore } from '@/stores/history'
 import { formatDateTime, formatKRW, formatPercent, formatPlayedDate } from '@/utils/format'
 import { calculateRoundHoleCoins } from '@/utils/holeCoins'
+import { withCoinPercent } from '@/utils/settlement'
 import type { GolfzoneRound, SettlementResult } from '@/types/domain'
 
 const props = defineProps<{ id: string }>()
@@ -55,7 +56,7 @@ const MEDALS =['🥇', '🥈', '🥉']
 
 // 금액(코인)이 적은 사람 순으로 정렬하고, 그 순서 그대로 상위 3명에게 메달을 매긴다.
 function rankedResults(results: SettlementResult[]) {
-  return [...results]
+  return withCoinPercent(results)
     .sort((a, b) => a.amount - b.amount)
     .map((result, i) => ({ result, medal: MEDALS[i] }))
 }
@@ -150,7 +151,6 @@ async function handleDelete() {
                   {{ formatKRW(result.amount) }}
                 </span>
                 <span
-                  v-if="result.coinPercent != null"
                   class="text-muted-foreground text-[0.65rem] tabular-nums"
                 >
                   {{ formatPercent(result.coinPercent) }}

@@ -2,6 +2,7 @@
 import { onMounted } from 'vue'
 import { useHistoryStore } from '@/stores/history'
 import { formatDateTime, formatKRW, formatPercent } from '@/utils/format'
+import { withCoinPercent } from '@/utils/settlement'
 import type { SettlementResult } from '@/types/domain'
 
 const historyStore = useHistoryStore()
@@ -23,7 +24,7 @@ const MEDALS = ['🥇', '🥈', '🥉']
 
 // 금액(코인)이 적은 사람 순으로 정렬하고, 그 순서 그대로 상위 3명에게 메달을 매긴다.
 function rankedResults(results: SettlementResult[]) {
-  return [...results]
+  return withCoinPercent(results)
     .sort((a, b) => a.amount - b.amount)
     .map((result, i) => ({ result, medal: MEDALS[i] }))
 }
@@ -218,7 +219,6 @@ function rankedResults(results: SettlementResult[]) {
                 </span>
                 <span class="flex shrink-0 items-center gap-1.5">
                   <span
-                    v-if="result.coinPercent != null"
                     class="text-muted-foreground text-[0.7rem] tabular-nums"
                   >
                     {{ formatPercent(result.coinPercent) }}

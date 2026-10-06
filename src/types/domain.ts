@@ -36,7 +36,6 @@ export interface GolfCoinsResult {
   userId: string
   userName: string
   coins: number
-  coinPercent: number // 전체 코인 합 대비 비중(%), 소수 1자리. 미리보기에선 골프 코인만의 비중
   amount: number
 }
 
@@ -65,7 +64,6 @@ export interface SettlementResult {
   etc: number
   etcMemo?: string
   coins: number
-  coinPercent: number // 최종 코인(조정 포함) 기준 비중(%), 소수 1자리. 저장값이 아니라 조회 시 계산됨
   amount: number
 }
 

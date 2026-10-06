@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import * as roundsApi from '@/api/rounds'
 import * as calculateApi from '@/api/calculate'
 import * as historyApi from '@/api/history'
-import { distributeAmount } from '@/utils/settlement'
+import { distributeAmount, withCoinPercent } from '@/utils/settlement'
 import type { GolfCoinsResult, GolfzoneRound, PlayerAdjustment } from '@/types/domain'
 import type { ApiError } from '@/types/error'
 
@@ -174,7 +174,7 @@ export const useNewGameStore = defineStore('newGame', () => {
         Number(adjustment.etc || 0)
       return { ...player, golfCoins: player.coins, coins: player.coins + adjustmentSum }
     })
-    return distributeAmount(Number(finalAmount.value) || 0, withAdjustedCoins)
+    return withCoinPercent(distributeAmount(Number(finalAmount.value) || 0, withAdjustedCoins))
   })
 
   async function saveHistory() {
