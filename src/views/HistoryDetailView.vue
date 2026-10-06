@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useHistoryStore } from '@/stores/history'
-import { formatDateTime, formatKRW, formatPlayedDate } from '@/utils/format'
+import { formatDateTime, formatKRW, formatPercent, formatPlayedDate } from '@/utils/format'
 import { calculateRoundHoleCoins } from '@/utils/holeCoins'
 import type { GolfzoneRound, SettlementResult } from '@/types/domain'
 
@@ -148,6 +148,12 @@ async function handleDelete() {
                   :class="result.amount >= 0 ? 'text-emerald-600' : 'text-red-600'"
                 >
                   {{ formatKRW(result.amount) }}
+                </span>
+                <span
+                  v-if="result.coinPercent != null"
+                  class="text-muted-foreground text-[0.65rem] tabular-nums"
+                >
+                  {{ formatPercent(result.coinPercent) }}
                 </span>
                 <span
                   class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"

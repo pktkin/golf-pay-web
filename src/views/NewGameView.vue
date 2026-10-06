@@ -2,7 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNewGameStore, type AdjustmentCoinKey } from '@/stores/newGame'
-import { formatKRW, formatPlayedDate } from '@/utils/format'
+import { formatKRW, formatPercent, formatPlayedDate } from '@/utils/format'
 import { calculateRoundHoleCoins } from '@/utils/holeCoins'
 import type { GolfzoneRound } from '@/types/domain'
 
@@ -347,12 +347,19 @@ async function handleSave() {
                   {{ player.coins }} coins
                 </span>
               </div>
-              <p
-                class="text-right text-sm font-semibold tabular-nums"
-                :class="player.amount >= 0 ? 'text-emerald-600' : 'text-red-600'"
-              >
-                {{ formatKRW(player.amount) }}
-              </p>
+              <div class="flex items-center justify-between gap-1">
+                <span
+                  class="text-muted-foreground shrink-0 text-[0.6rem] tabular-nums"
+                >
+                  {{ formatPercent(player.coinPercent) }}
+                </span>
+                <p
+                  class="text-right text-sm font-semibold tabular-nums"
+                  :class="player.amount >= 0 ? 'text-emerald-600' : 'text-red-600'"
+                >
+                  {{ formatKRW(player.amount) }}
+                </p>
+              </div>
 
               <div class="space-y-1 border-t border-slate-200 pt-2">
                 <div

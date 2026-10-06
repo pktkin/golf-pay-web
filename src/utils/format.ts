@@ -2,6 +2,11 @@ export function formatKRW(amount: number): string {
   return `₩${Math.round(amount).toLocaleString('ko-KR')}`
 }
 
+// 23.2 -> "23.2%"
+export function formatPercent(percent: number): string {
+  return `${percent.toFixed(1)}%`
+}
+
 export function formatDateTime(iso: string): string {
   const date = new Date(iso)
   const datePart = date.toLocaleDateString('ko-KR', {

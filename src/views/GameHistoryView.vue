@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useHistoryStore } from '@/stores/history'
-import { formatDateTime, formatKRW } from '@/utils/format'
+import { formatDateTime, formatKRW, formatPercent } from '@/utils/format'
 import type { SettlementResult } from '@/types/domain'
 
 const historyStore = useHistoryStore()
@@ -216,10 +216,18 @@ function rankedResults(results: SettlementResult[]) {
                 >
                   {{ formatKRW(result.amount) }}
                 </span>
-                <span
-                  class="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700"
-                >
-                  {{ result.coins }} coins
+                <span class="flex shrink-0 items-center gap-1.5">
+                  <span
+                    v-if="result.coinPercent != null"
+                    class="text-muted-foreground text-[0.7rem] tabular-nums"
+                  >
+                    {{ formatPercent(result.coinPercent) }}
+                  </span>
+                  <span
+                    class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700"
+                  >
+                    {{ result.coins }} coins
+                  </span>
                 </span>
               </span>
             </span>
