@@ -42,6 +42,8 @@ export const useNewGameStore = defineStore('newGame', () => {
   const page = ref(1)
   const fetchedRounds = ref<GolfzoneRound[]>([])
   const selectedRoundIds = ref<string[]>([])
+  // 코스명별 메모(다음 게임 때 참고용). 저장할 때 courseNotes로 같이 보낸다.
+  const courseNotes = ref<Record<string, string>>({})
   const isFetchingRounds = ref(false)
   const fetchError = ref<ApiError | null>(null)
 
@@ -63,6 +65,7 @@ export const useNewGameStore = defineStore('newGame', () => {
     doubleParPenalty.value = DEFAULT_DOUBLE_PAR_PENALTY
 
     selectedRoundIds.value = []
+    courseNotes.value = {}
 
     previewResults.value = []
     adjustments.value = {}
@@ -99,6 +102,11 @@ export const useNewGameStore = defineStore('newGame', () => {
   const selectedRounds = computed(() =>
     fetchedRounds.value.filter((round) => selectedRoundIds.value.includes(round.roundId)),
   )
+
+  // 같은 코스를 두 번 친 날에도 메모 입력창은 코스당 하나만 보여준다.
+  const selectedCourseNames = computed(() => [
+    ...new Set(selectedRounds.value.map((round) => round.courseName)),
+  ])
 
   async function fetchRoundsPage() {
     isFetchingRounds.value = true
@@ -192,6 +200,10 @@ export const useNewGameStore = defineStore('newGame', () => {
         doubleParPenalty: doubleParPenalty.value,
         rounds: selectedRounds.value,
         adjustments: adjustmentsPayload,
+        // 선택을 해제한 코스에 적어둔 메모가 남아있을 수 있어 지금 선택된 코스 것만 보낸다.
+        courseNotes: selectedCourseNames.value
+          .map((courseName) => ({ courseName, note: courseNotes.value[courseName]?.trim() ?? '' }))
+          .filter((courseNote) => courseNote.note),
       })
     } catch (err) {
       saveError.value = err as ApiError
@@ -210,6 +222,8 @@ export const useNewGameStore = defineStore('newGame', () => {
     fetchedRounds,
     selectedRoundIds,
     selectedRounds,
+    selectedCourseNames,
+    courseNotes,
     isFetchingRounds,
     fetchError,
     previewResults,

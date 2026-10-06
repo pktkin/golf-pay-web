@@ -4,14 +4,53 @@ import { Chart } from 'chart.js/auto'
 import { useStatisticsStore } from '@/stores/statistics'
 import { useHistoryStore } from '@/stores/history'
 import { fetchHistoryDetail } from '@/api/history'
-import { formatKRW } from '@/utils/format'
-import type { StatisticsSummary, HistoryRecordDetail, GolfzoneRound } from '@/types/domain'
+import { fetchCourseNotes } from '@/api/courseNotes'
+import { formatKRW, formatShortDate } from '@/utils/format'
+import type {
+  StatisticsSummary,
+  HistoryRecordDetail,
+  GolfzoneRound,
+  CourseNote,
+} from '@/types/domain'
 
 const statisticsStore = useStatisticsStore()
 const historyStore = useHistoryStore()
 
+// 코스별 통계에 같이 보여줄 코스 메모(최신순). 못 불러와도 통계 자체는 보여야 하므로 실패는 무시한다.
+const courseNotes = ref<CourseNote[]>([])
+const courseNotesByCourseName = computed(() => {
+  const byCourseName = new Map<string, CourseNote[]>()
+  for (const courseNote of courseNotes.value) {
+    const list = byCourseName.get(courseNote.courseName)
+    if (list) list.push(courseNote)
+    else byCourseName.set(courseNote.courseName, [courseNote])
+  }
+  return byCourseName
+})
+
+// 코스별 통계 찾기 - 코스가 많아져서 코스명/메모로 걸러 볼 수 있게 한다.
+// "동훈힐마루cc"처럼 띄어쓰기/대소문자를 다르게 쳐도 찾아지도록 둘 다 무시하고 비교한다.
+const courseSearch = ref('')
+const normalizeSearchText = (text: string) => text.replace(/\s+/g, '').toLowerCase()
+
+const filteredCourses = computed(() => {
+  const courses = statisticsStore.summary?.topCourses ?? []
+  const keyword = normalizeSearchText(courseSearch.value)
+  if (!keyword) return courses
+  return courses.filter(
+    (course) =>
+      normalizeSearchText(course.courseName).includes(keyword) ||
+      (courseNotesByCourseName.value.get(course.courseName) ?? []).some((courseNote) =>
+        normalizeSearchText(courseNote.note).includes(keyword),
+      ),
+  )
+})
+
 onMounted(() => {
   statisticsStore.loadStatistics()
+  fetchCourseNotes()
+    .then((notes) => (courseNotes.value = notes))
+    .catch(() => {})
   // 골프 코인 누적은 통계 API에 없어서 정산내역에서 직접 합산해야 한다.
   if (historyStore.list.length === 0) historyStore.loadHistoryList()
 })
@@ -553,20 +592,57 @@ onUnmounted(() => trendChart?.destroy())
       <div v-else-if="selectedStat === 'courses'" class="glass-card px-6 py-6">
         <span class="card-accent" />
         <h2 class="mb-4 text-sm font-medium text-slate-700">코스별 정산 횟수</h2>
-        <ul v-if="statisticsStore.summary.topCourses.length" class="flex flex-col gap-2">
+        <div v-if="statisticsStore.summary.topCourses.length" class="mb-3 space-y-1.5">
+          <input
+            v-model="courseSearch"
+            type="search"
+            aria-label="코스 찾기"
+            placeholder="코스명 또는 메모로 찾기"
+            class="focus:border-primary w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none"
+          />
+          <p v-if="courseSearch.trim()" class="text-muted-foreground text-xs">
+            {{ filteredCourses.length }} / {{ statisticsStore.summary.topCourses.length }}개 코스
+          </p>
+        </div>
+        <ul v-if="filteredCourses.length" class="flex flex-col gap-2">
           <li
-            v-for="course in statisticsStore.summary.topCourses"
+            v-for="course in filteredCourses"
             :key="course.courseName"
-            class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+            class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
           >
-            <span class="min-w-0 truncate font-medium">{{ course.courseName }}</span>
-            <span
-              class="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700"
+            <div class="flex items-center justify-between gap-2">
+              <span class="flex min-w-0 items-baseline gap-2">
+                <span
+                  v-if="course.lastPlayedAt"
+                  class="text-muted-foreground shrink-0 text-xs tabular-nums"
+                >
+                  {{ formatShortDate(course.lastPlayedAt) }}
+                </span>
+                <span class="truncate font-medium">{{ course.courseName }}</span>
+              </span>
+              <span
+                class="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700"
+              >
+                {{ course.count }}회
+              </span>
+            </div>
+            <ul
+              v-if="courseNotesByCourseName.get(course.courseName)"
+              class="text-muted-foreground mt-1.5 space-y-0.5 text-xs"
             >
-              {{ course.count }}회
-            </span>
+              <li v-for="courseNote in courseNotesByCourseName.get(course.courseName)" :key="courseNote.id">
+                📝 {{ courseNote.note }}
+                <span class="tabular-nums">({{ formatShortDate(courseNote.createdAt) }})</span>
+              </li>
+            </ul>
           </li>
         </ul>
+        <p
+          v-else-if="statisticsStore.summary.topCourses.length"
+          class="text-muted-foreground text-sm"
+        >
+          찾는 코스가 없습니다.
+        </p>
         <p v-else class="text-muted-foreground text-sm">아직 통계 데이터가 없습니다.</p>
       </div>
 

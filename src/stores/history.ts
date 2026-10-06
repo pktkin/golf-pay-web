@@ -1,12 +1,12 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import * as historyApi from '@/api/history'
-import type { HistoryRecord, HistoryRecordDetail } from '@/types/domain'
+import type { HistoryRecord, HistoryRecordDetailWithNotes } from '@/types/domain'
 import type { ApiError } from '@/types/error'
 
 export const useHistoryStore = defineStore('history', () => {
   const list = ref<HistoryRecord[]>([])
-  const currentDetail = ref<HistoryRecordDetail | null>(null)
+  const currentDetail = ref<HistoryRecordDetailWithNotes | null>(null)
   const isLoading = ref(false)
   const error = ref<ApiError | null>(null)
 

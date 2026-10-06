@@ -1,16 +1,20 @@
 import apiClient from '@/api/client'
-import type { HistoryRecord, HistoryRecordDetail, SaveSettlementRequest } from '@/types/domain'
+import type {
+  HistoryRecord,
+  HistoryRecordDetailWithNotes,
+  SaveSettlementRequest,
+} from '@/types/domain'
 
 export function fetchHistoryList() {
   return apiClient.get<HistoryRecord[]>('/history')
 }
 
 export function fetchHistoryDetail(id: string) {
-  return apiClient.get<HistoryRecordDetail>(`/history/${id}`)
+  return apiClient.get<HistoryRecordDetailWithNotes>(`/history/${id}`)
 }
 
 export function createHistory(payload: SaveSettlementRequest) {
-  return apiClient.post<HistoryRecordDetail>('/history', payload)
+  return apiClient.post<HistoryRecordDetailWithNotes>('/history', payload)
 }
 
 export function deleteHistory(id: string) {

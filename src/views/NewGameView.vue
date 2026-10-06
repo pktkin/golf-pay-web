@@ -517,6 +517,34 @@ async function handleSave() {
           </div>
         </div>
 
+        <!-- 코스 메모 -->
+        <div v-if="newGameStore.selectedRounds.length > 0" class="space-y-3">
+          <h2 class="text-sm font-semibold text-slate-900">
+            코스 메모
+            <span class="text-muted-foreground ml-1 text-xs font-normal">참고용</span>
+          </h2>
+
+          <div class="flex flex-col gap-3">
+            <div
+              v-for="(courseName, i) in newGameStore.selectedCourseNames"
+              :key="courseName"
+              class="space-y-2"
+            >
+              <label :for="`course-note-${i}`" class="text-muted-foreground block text-xs">
+                {{ courseName }}
+              </label>
+              <input
+                :id="`course-note-${i}`"
+                v-model="newGameStore.courseNotes[courseName]"
+                type="text"
+                maxlength="500"
+                placeholder=""
+                class="focus:border-primary w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
         <!-- 저장 -->
         <div v-if="newGameStore.previewWithAdjustments.length > 0" class="space-y-2">
           <p v-if="newGameStore.saveError" class="text-xs text-red-600">

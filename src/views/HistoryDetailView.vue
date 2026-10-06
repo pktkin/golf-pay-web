@@ -44,7 +44,14 @@ function roundHoleCoins(round: GolfzoneRound) {
   })
 }
 
-const MEDALS = ['🥇', '🥈', '🥉']
+// 이 정산을 저장할 때 해당 코스에 남긴 메모.
+function courseNotesOf(courseName: string) {
+  return (historyStore.currentDetail?.courseNotes ?? []).filter(
+    (courseNote) => courseNote.courseName === courseName,
+  )
+}
+
+const MEDALS =['🥇', '🥈', '🥉']
 
 // 금액(코인)이 적은 사람 순으로 정렬하고, 그 순서 그대로 상위 3명에게 메달을 매긴다.
 function rankedResults(results: SettlementResult[]) {
@@ -187,6 +194,13 @@ async function handleDelete() {
                 <span class="text-muted-foreground ml-2 text-xs">{{
                   formatPlayedDate(round.playedAt)
                 }}</span>
+                <span
+                  v-for="courseNote in courseNotesOf(round.courseName)"
+                  :key="courseNote.id"
+                  class="text-muted-foreground mt-1 block text-xs"
+                >
+                  📝 {{ courseNote.note }}
+                </span>
               </span>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
